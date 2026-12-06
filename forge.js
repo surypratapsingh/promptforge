@@ -23,7 +23,7 @@ export function assemble(spec, style = 'tags') {
   const out = [];
   const s = spec ?? {}; // avoid throwing on undefined/null
   const role = clean(s.role);
-  if (role) out.push(/^you are\b/i.test(role) ? role : `You are ${role.replace(/^an? /i, (m) => m.toLowerCase()).replace(/\.$/, '')}.`);
+  if (role) out.push(/^(you are|you're|act as|behave as|pretend (to be|you are))\b/i.test(role) ? role : `You are ${role.replace(/^an? /i, (m) => m.toLowerCase()).replace(/\.$/, '')}.`);
   for (const key of ORDER) {
     const value = key === 'constraints' ? rules(s[key]).map((l) => `- ${l}`).join('\n') : clean(s[key]);
     if (!value) continue;
@@ -65,7 +65,7 @@ export function lint(spec, values = {}) {
   if (!/\d/.test(`${format}\n${s.constraints ?? ''}`)) out.push({ level: 'tip', msg: 'Give a size: a number of words, bullet points or sentences.' });
   const negative = cons.filter((l) => /^(don'?t|do not|never|avoid|no)\b/i.test(l));
   if (negative.length >= 2 && negative.length === cons.length) out.push({ level: 'tip', msg: 'Every rule says what not to do. Say what to do instead, too.' });
-  const shouting = [...new Set(assemble(s).match(/\b[A-Z]{4,}\b/g) || [])].filter((w) => w !== 'JSON' && w !== 'HTML');
+  const shouting = [...new Set(assemble(s).replace(VAR, '').match(/\b[A-Z]{4,}\b/g) || [])].filter((w) => w !== 'JSON' && w !== 'HTML');
   if (shouting.length) out.push({ level: 'tip', msg: `Capitals (${shouting.join(', ')}) rarely help. Explain why the rule matters instead.` });
   const missing = findVars(assemble(s)).filter((v) => !filled(values, v));
   if (missing.length) out.push({ level: 'fix', msg: `Fill in: ${missing.map((v) => `{{${v}}}`).join(', ')}.` });
@@ -85,7 +85,8 @@ export function encodeSpec(spec) {
 export function decodeSpec(str) {
   try {
     const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
-    return pickSpec(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))));
+    const spec = pickSpec(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))));
+    return Object.values(spec).some(Boolean) ? spec : null; // valid JSON that holds no prompt text is a broken link
   } catch {
     return null;
   }

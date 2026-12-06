@@ -178,3 +178,21 @@ describe('score floor (FIX b75f8d7)', () => {
     assert.equal(score(issues), 0);
   });
 });
+
+describe('R43 health fixes', () => {
+  it('a role that already starts with "Act as" is not wrapped in "You are"', () => {
+    assert.match(assemble({ role: 'Act as a teacher' }), /^Act as a teacher/);
+    assert.doesNotMatch(assemble({ role: 'Act as a teacher' }), /You are Act/);
+  });
+  it('an upper-case variable name is not flagged as shouting', () => {
+    const issues = lint({ task: 'Summarise {{ARTICLE}} for me today', format: '3 bullets' }, { ARTICLE: 'x' });
+    assert.ok(!issues.some((i) => /Capitals/.test(i.msg)));
+  });
+  it('a share link that decodes to no prompt text is broken (null)', () => {
+    const b64 = (s) => btoa(s).replace(/=+$/, '');
+    assert.equal(decodeSpec(b64('123')), null);
+    assert.equal(decodeSpec(b64('null')), null);
+    assert.equal(decodeSpec(b64('{}')), null);
+    assert.ok(decodeSpec(encodeSpec({ task: 'Do it now please' })));
+  });
+});
