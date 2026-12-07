@@ -72,12 +72,15 @@ function render() {
   $('#issues').replaceChildren(...(issues.length
     ? issues.map((i) => el('li', { className: i.level, textContent: i.msg }))
     : [el('li', { className: 'ok', textContent: 'Nothing to fix. This prompt covers the basics.' })]));
-  store.set(DRAFT, { spec, style: getStyle(), values });
+  // An unedited shared link is not your draft: keep the saved draft until you change something.
+  if (!viewingShared) store.set(DRAFT, { spec, style: getStyle(), values });
 }
 
-$('#form').addEventListener('input', render);
-document.querySelectorAll('input[name=style]').forEach((r) => r.addEventListener('change', render));
-$('#vars').addEventListener('input', (e) => { values[e.target.dataset.var] = e.target.value; render(); });
+let viewingShared = false;
+const edited = () => { viewingShared = false; render(); };
+$('#form').addEventListener('input', edited);
+document.querySelectorAll('input[name=style]').forEach((r) => r.addEventListener('change', edited));
+$('#vars').addEventListener('input', (e) => { values[e.target.dataset.var] = e.target.value; edited(); });
 
 $('#template').addEventListener('change', (e) => {
   const t = TEMPLATES[e.target.value];
@@ -217,6 +220,7 @@ if (location.hash.startsWith('#p=')) {
   const shared = decodeSpec(location.hash.slice(3));
   if (shared) {
     setSpec(shared);
+    viewingShared = true;
     say('Loaded a shared prompt.');
   } else {
     say('That share link is broken.');
