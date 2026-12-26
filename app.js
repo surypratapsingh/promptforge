@@ -53,7 +53,7 @@ function renderVars(names) {
   varNames = names.join('\n');
   $('#vars-card').hidden = !names.length;
   $('#vars').replaceChildren(...names.map((name) => {
-    const box = el('textarea', { id: `v-${name}`, rows: 2, value: values[name] ?? '' });
+    const box = el('textarea', { id: `v-${name}`, rows: 2, value: Object.hasOwn(values, name) ? values[name] : '' });
     box.dataset.var = name;
     return el('div', {}, el('label', { htmlFor: box.id, textContent: `{{${name}}}` }), box);
   }));
@@ -85,6 +85,7 @@ $('#template').addEventListener('change', (e) => {
   if (!t || (!isEmpty() && !confirm(`Replace what you typed with "${t.name}"?`))) return;
   setSpec(pickSpec(t.spec));
   values = {};
+  varNames = null; // rebuild the variable boxes, or they keep the old text
   render();
   say(`Loaded "${t.name}". Fill in the variables.`);
 });
@@ -150,6 +151,7 @@ function loadPrompt(p) {
   setStyle(p.style);
   $('#save-name').value = p.name;
   values = {};
+  varNames = null; // rebuild the variable boxes, or they keep the old text
   render();
   say(`Loaded "${p.name}".`);
 }
